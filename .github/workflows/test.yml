@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Until both shows have moved, their new settings are on this branch.
-  SHOW_BRANCH: claude/shared-pronunciation
-
 jobs:
   list:
     runs-on: ubuntu-latest
@@ -37,7 +33,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: ${{ matrix.show }}
-          ref: ${{ env.SHOW_BRANCH }}
           path: show
       - uses: ./.github/actions/setup
       - name: Offline tests
