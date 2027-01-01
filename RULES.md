@@ -30,7 +30,7 @@ These apply to every podcast.
 
 - Do not publish a recording that is cut off or doesn't match the length of its script.
 - Never replace a published episode. Give a new version a new name.
-- Link show notes to the actual articles, not to search pages.
+- Link show notes to the article when you can find it. A search link is fine when you can't.
 - Keep audio files out of the repository.
 - Test changes without publishing first.
 
