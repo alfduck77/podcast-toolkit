@@ -188,11 +188,12 @@ def money(text):
 def pronounce(text, words):
     """Mark listed words as [word](/sounds/). Whole words match in any capitalization, except that words of
     three letters or fewer must match exactly. A possessive 's is added to the sounds automatically."""
-    lookup = {re.sub(r"\s+", " ", word.casefold()): (word, entry["phonemes"]) for word, entry in words.items()}
-    names = "|".join(re.escape(w).replace(r"\ ", r"[ \-‑–]") for w in sorted(words, key=len, reverse=True))
+    gap = r"[ \-‑–]"  # a space in a listed name also matches a hyphen, and the other way around
+    lookup = {re.sub(gap, " ", word.casefold()): (word, entry["phonemes"]) for word, entry in words.items()}
+    names = "|".join(gap.join(map(re.escape, re.split(gap, word))) for word in sorted(words, key=len, reverse=True))
 
     def mark(m):
-        word, sounds = lookup[re.sub(r"[ \-‑–]", " ", m[1].casefold())]
+        word, sounds = lookup[re.sub(gap, " ", m[1].casefold())]
         if len(word) <= 3 and m[1] != word:
             return m[0]
         return f"[{m[0]}](/{add_s(sounds) if m[2] else sounds}/)"

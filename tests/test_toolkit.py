@@ -103,6 +103,17 @@ class Spoken(unittest.TestCase):
             "S&P's best": "[S&P's](/ˈɛs ænd pˈiz/) best",
             "Uber Eats and Kelce's own": "[Uber](/ˈubəɹ/) Eats and [Kelce's](/kˈɛlsiz/) own"}, WORDS)
 
+    def test_every_listed_word_is_used(self):
+        for word, entry in WORDS.items():
+            with self.subTest(word):
+                self.assertEqual(spoken.pronounce(f"Then {word} spoke.", WORDS),
+                                 f"Then [{word}](/{entry['phonemes']}/) spoke.")
+
+    def test_names_with_hyphens(self):
+        words = {"Smith-Jones": {"phonemes": "bˈi"}}
+        self.assertEqual(spoken.pronounce("Smith-Jones and Smith Jones's", words),
+                         "[Smith-Jones](/bˈi/) and [Smith Jones's](/bˈiz/)")
+
     def test_count_ignores_sound_spellings(self):
         self.assertEqual(spoken.count("[Notre Dame](/nˈOɾəɹ dˈAm/) won twice."), 4)
 
