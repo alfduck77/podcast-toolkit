@@ -1,0 +1,30 @@
+name: Set up the podcast system
+description: Install the voice software and voice files
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+    - name: Install the voice software
+      shell: bash
+      working-directory: ${{ github.action_path }}/../../..
+      run: |
+        command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+        python -m pip install -q -r requirements.txt
+    - uses: actions/cache@v5
+      id: voices
+      with:
+        path: ~/voice-files
+        key: kokoro-v1.0
+    - name: Download the voice files
+      if: steps.voices.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/voice-files
+        for file in kokoro-v1.0.onnx voices-v1.0.bin; do
+          curl -fsSL --retry 4 -o ~/voice-files/$file https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$file
+        done
+    - name: Check the voice files
+      shell: bash
+      run: cd ~/voice-files && sha256sum -c "${{ github.action_path }}/../../../podcast/voice-files.sha256"

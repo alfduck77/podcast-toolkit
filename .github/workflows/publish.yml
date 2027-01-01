@@ -1,0 +1,81 @@
+name: Publish a podcast
+
+# Every show's own short workflow calls this one. It records any new episode, builds the show's website
+# and puts it online. The README shows what a show's workflow looks like.
+on:
+  workflow_call:
+    inputs:
+      episode:
+        description: Episode to publish (YYYY-MM-DD). Leave empty to publish whatever is new.
+        type: string
+        default: ""
+      first_episode:
+        description: Only for a brand-new show that has no feed yet
+        type: boolean
+        default: false
+      publish:
+        description: Turn off to record and build everything without putting it online
+        type: boolean
+        default: true
+      toolkit:
+        description: Toolkit version. "stable" is the newest one that passed its tests on every show.
+        type: string
+        default: stable
+
+concurrency:
+  group: podcast-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: show
+      - uses: actions/checkout@v6
+        with:
+          repository: alfduck77/podcast-toolkit
+          ref: ${{ inputs.toolkit }}
+          path: toolkit
+      - uses: ./toolkit/.github/actions/setup
+      - name: Get the newest word list
+        continue-on-error: true
+        working-directory: toolkit
+        run: |
+          curl -fsSL --retry 3 -o newest.json https://raw.githubusercontent.com/alfduck77/podcast-toolkit/main/pronunciation.json
+          python -m podcast words newest.json
+      - name: Record and build
+        working-directory: toolkit
+        env:
+          EPISODE: ${{ inputs.episode }}
+          FIRST: ${{ inputs.first_episode && '--first-episode' || '' }}
+        run: python -m podcast publish ../show --episode "$EPISODE" $FIRST --models ~/voice-files
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: new-episode-audio
+          path: toolkit/new-audio
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v4
+        if: inputs.publish
+        with:
+          path: toolkit/site
+
+  publish:
+    needs: record
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

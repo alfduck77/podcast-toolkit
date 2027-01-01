@@ -1,0 +1,68 @@
+name: Test on every show
+
+# Nothing here publishes an episode. When every check passes on main, shows start using the new version.
+on:
+  push:
+    branches: [main]
+    paths: ["podcast/**", "tests/**", "shows.json", "pronunciation.json", "*.txt", ".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Until both shows have moved, their new settings are on this branch.
+  SHOW_BRANCH: claude/shared-pronunciation
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      shows: ${{ steps.read.outputs.shows }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: read
+        run: echo "shows=$(tr -d '\n' < shows.json)" >> "$GITHUB_OUTPUT"
+
+  show:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        show: ${{ fromJSON(needs.list.outputs.shows) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ matrix.show }}
+          ref: ${{ env.SHOW_BRANCH }}
+          path: show
+      - uses: ./.github/actions/setup
+      - name: Offline tests
+        run: python -m unittest discover tests
+      - name: Rebuild the live feed and compare
+        run: python -m podcast check show
+      - name: Record a sample
+        run: python -m podcast sample show --models ~/voice-files
+      - id: name
+        run: echo "name=$(basename '${{ matrix.show }}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sample-${{ steps.name.outputs.name }}
+          path: sample.mp3
+          retention-days: 14
+
+  release:
+    needs: show
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Let shows use this version
+        run: git push origin HEAD:refs/heads/stable
