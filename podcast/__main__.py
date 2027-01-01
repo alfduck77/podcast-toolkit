@@ -4,7 +4,6 @@ python -m podcast publish SHOW    record any new episode and build the website i
 python -m podcast check SHOW      rebuild the live feed without recording, and report any differences
 python -m podcast sample SHOW     record the first few paragraphs of the newest script
 python -m podcast say VOICE TEXT  record TEXT in any Kokoro voice, such as am_liam
-python -m podcast words FILE      check a word list and start using it
 
 SHOW is the folder holding the show's repository. Nothing here puts anything online.
 """
@@ -80,21 +79,10 @@ def say(args):
     voice.record([("", text)], speaker, {"paragraph": 0}, args.output)
 
 
-def words(file):
-    """Replace the word list for this run, or keep the built-in copy if the new one has an error."""
-    try:
-        count = len(spoken.load_words(file))
-    except (OSError, ValueError) as error:
-        print(f"::warning::Using the built-in word list. The newest one has a problem: {error}")
-        return
-    shutil.copyfile(file, spoken.WORD_LIST)
-    print(f"Using the newest word list ({count} words).")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["publish", "check", "sample", "say", "words"])
-    parser.add_argument("target", help="a show's folder, a voice or a word list file")
+    parser.add_argument("command", choices=["publish", "check", "sample", "say"])
+    parser.add_argument("target", help="a show's folder, or a voice")
     parser.add_argument("text", nargs="?", default="")
     parser.add_argument("--episode", default="", help="YYYY-MM-DD; leave out to publish whatever is new")
     parser.add_argument("--first-episode", action="store_true", help="only for a brand-new show")
@@ -102,8 +90,6 @@ def main():
     parser.add_argument("--output", help="where to put the result")
     parser.add_argument("--paragraphs", type=int, default=8)
     args = parser.parse_args()
-    if args.command == "words":
-        return words(args.target)
     args.output = args.output or ("site" if args.command in ("publish", "check") else "sample.mp3")
     if args.command == "say":
         return say(args)

@@ -45,7 +45,7 @@ Change the script, voice or pauses until the owner is happy. Saving a change rec
 
 ## 5. Go live
 
-1. When the owner says so, change `online` to true in `show.json`. Saving that publishes the episode.
+1. When the owner says so, change `online` to true in `show.json`. In the same change, set `words_per_minute` to the pace shown by "Length check" in the last recording's log, so a cut-off episode is caught. Saving that publishes the episode.
 2. Give the owner the feed address, `https://alfduck77.github.io/repository-name/feed.xml`, to paste into the search box of their podcast app.
 3. Add the repository to [shows.json](shows.json) here, so changes to the toolkit are tested on it too.
 4. If the show has a schedule, set up a scheduled task that says only to make today's episode by following the repository's README.

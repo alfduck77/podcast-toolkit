@@ -44,12 +44,6 @@ jobs:
           ref: ${{ inputs.toolkit }}
           path: toolkit
       - uses: ./toolkit/.github/actions/setup
-      - name: Get the newest word list
-        continue-on-error: true
-        working-directory: toolkit
-        run: |
-          curl -fsSL --retry 3 -o newest.json https://raw.githubusercontent.com/alfduck77/podcast-toolkit/main/pronunciation.json
-          python -m podcast words newest.json
       - name: Record and build
         id: build
         working-directory: toolkit

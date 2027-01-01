@@ -17,7 +17,7 @@ class Show:
     description: str
     address: str                        # the show's web address; changing it breaks subscriptions
     voice: str                          # any American English Kokoro voice, such as am_michael
-    words_per_minute: int = 165         # this voice's usual pace with pauses; used to catch bad recordings
+    words_per_minute: int | None = None  # the show's measured pace; set it once an episode sounds right
     usual_minutes: int | None = None    # warn (but still publish) when more than 3 minutes off
     online: bool = True                 # false while trying out a new show: it records, but nothing goes online
     publish_time: str = "07:00"         # Central time shown in podcast apps

@@ -69,11 +69,16 @@ def length(audio):
 
 
 def check_length(words, seconds, show, minutes=None):
-    """Stop if a recording is far shorter (cut off) or longer (garbled) than its script."""
-    expected = words / show.words_per_minute * 60
-    print(f"Length check: {words:,} words, expected about {expected / 60:.1f} minutes, got {seconds / 60:.1f}.",
-          flush=True)
-    if not expected * 0.6 <= seconds <= expected * 1.5:
+    """Stop if a recording is much shorter (cut off) or longer (garbled) than its script.
+
+    Real episodes land within about 7% of a show's measured pace. A new show's pace is only a guess,
+    so it gets a wide range until words_per_minute is set in show.json.
+    """
+    expected = words / (show.words_per_minute or 165) * 60
+    low, high = (0.85, 1.15) if show.words_per_minute else (0.6, 1.5)
+    print(f"Length check: {words:,} words, expected about {expected / 60:.1f} minutes, got {seconds / 60:.1f}. "
+          f"Pace: {words / seconds * 60:.0f} words a minute.", flush=True)
+    if not expected * low <= seconds <= expected * high:
         raise ValueError(f"The recording is {seconds / 60:.1f} minutes, but its script should take about "
                          f"{expected / 60:.1f}. Not publishing.")
     target = minutes or show.usual_minutes

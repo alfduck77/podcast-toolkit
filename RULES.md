@@ -10,6 +10,7 @@ These apply to every podcast.
 - Make clear what is confirmed, reported, rumored or forecast.
 - Before calling something upcoming, check that it hasn't already happened.
 - Build game stories from one official box score. Every score and the order of scoring must match it.
+- Before choosing stories, read the story titles in the show's last seven episodes.
 - Do not repeat a story unless there is something new.
 
 ## Writing for the ear

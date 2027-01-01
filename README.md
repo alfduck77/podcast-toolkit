@@ -29,7 +29,7 @@ Never change `address` or `episode_id` for a show that already has listeners. Po
 
 **A rule:** change RULES.md. It applies to the next episode of every show.
 
-**A pronunciation:** change pronunciation.json. It applies to the next recording of every show. `phonemes` holds the exact sounds and `sounds_like` is a plain-English guide. Whole words match in any capitalization, except that words of three letters or fewer must match exactly. Plurals need their own entries. If the list has an error in it, recordings use the last version that passed the tests.
+**A pronunciation:** change pronunciation.json. The tests run, which takes about three minutes, and then it applies to the next recording of every show. `phonemes` holds the exact sounds and `sounds_like` is a plain-English guide. Whole words match in any capitalization, except that words of three letters or fewer must match exactly. Plurals need their own entries. If a test fails, recordings keep using the last list that passed.
 
 **To hear a word or a voice first:** go to [Actions → Hear a sample](https://github.com/alfduck77/podcast-toolkit/actions/workflows/sample.yml), then Run workflow. The MP3s appear under the run's Artifacts. To try a pronunciation that isn't in the list yet, write it in the text as `[word](/sounds/)`.
 

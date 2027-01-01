@@ -117,15 +117,13 @@ class Spoken(unittest.TestCase):
     def test_count_ignores_sound_spellings(self):
         self.assertEqual(spoken.count("[Notre Dame](/nˈOɾəɹ dˈAm/) won twice."), 4)
 
-    def test_bad_word_list_is_not_used(self):
+    def test_bad_word_list_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "words.json"
             for bad in ("", "{}", "[1]", '{"x": {}}', '{"x": {"phonemes": "QQ"}}', '{"a]b": {"phonemes": "b"}}'):
                 file.write_text(bad)
-                with self.subTest(bad), mock.patch("shutil.copyfile") as copy, \
-                        contextlib.redirect_stdout(io.StringIO()):
-                    commands.words(file)
-                    copy.assert_not_called()
+                with self.subTest(bad), self.assertRaises(ValueError):
+                    spoken.load_words(file)
 
 
 class Shows(unittest.TestCase):
@@ -287,11 +285,16 @@ class Shows(unittest.TestCase):
                 self.show().published(name)
 
     def test_recording_length(self):
-        a_show = self.show(words_per_minute=175)
-        voice.check_length(1750, 600, a_show)
+        measured, new = self.show(words_per_minute=175), self.show()
+        for seconds in (520, 600, 680):
+            voice.check_length(1750, seconds, measured)
+        for seconds in (360, 500, 700, 900):        # a 10-minute script
+            with self.subTest(seconds), self.assertRaises(ValueError):
+                voice.check_length(1750, seconds, measured)
+        voice.check_length(1750, 750, new)          # a new show's pace is a guess: about 140 is fine
         for seconds in (300, 1000):
             with self.subTest(seconds), self.assertRaises(ValueError):
-                voice.check_length(1750, seconds, a_show)
+                voice.check_length(1750, seconds, new)
 
 
 if __name__ == "__main__":
