@@ -51,9 +51,9 @@ class Spoken(unittest.TestCase):
             "December 2, Jan. 1 and March 31.": "December second, January first and March thirty-first.",
             "May 2026; December 32.": "May 2026; December 32.",
             "At 11:55 a.m. it opens. At 4 p.m. Eastern Time, it closes.":
-                "At 11:55 A M it opens. At 4 P M Eastern Time, it closes.",
-            "It begins at 7 p.m. Fans arrive early.": "It begins at 7 P M. Fans arrive early.",
-            "From 9am to 5pm, daily.": "From 9 A M to 5 P M, daily.",
+                "At 11:55 [AM](/ˈA ˈɛm/) it opens. At 4 [PM](/pˈi ˈɛm/) Eastern Time, it closes.",
+            "It begins at 7 p.m. Fans arrive early.": "It begins at 7 [PM](/pˈi ˈɛm/). Fans arrive early.",
+            "From 9am to 5pm, daily.": "From 9 [AM](/ˈA ˈɛm/) to 5 [PM](/pˈi ˈɛm/), daily.",
             "I am ready. AM radio and PM duties.": "I am ready. AM radio and PM duties."})
 
     def test_money_and_units(self):
@@ -65,7 +65,7 @@ class Spoken(unittest.TestCase):
             "C$10 and A$20.": "C$10 and A$20.",
             "32°F, 15 mph, 52% and 0.40%.":
                 "32 degrees Fahrenheit, 15 miles per hour, 52 percent and 0.4 percent.",
-            "401(k) plans and 401 (K)s.": "four-oh-one K plans and four-oh-one Ks."})
+            "401(k) plans and 401 (K)s.": "four-oh-one [K](/kˈA/) plans and four-oh-one [Ks](/kˈAz/)."})
 
     def test_sports(self):
         self.check({
@@ -85,9 +85,10 @@ class Spoken(unittest.TestCase):
 
     def test_initials(self):
         self.check({
-            "The CEO said ETFs rose.": "The C E O said E T Fs rose.",
-            "A 2.35 ERA. The Equal Rights Amendment (ERA).": "A 2.35 E R A. The Equal Rights Amendment (E R A).",
-            "No. 4 in the S&P. No. That is wrong.": "number 4 in the S and P. No. That is wrong.",
+            "The CEO's ETFs rose.": "The [CEO's](/sˈi ˈi ˈOz/) [ETFs](/ˈi tˈi ˈɛfs/) rose.",
+            "A 2.35 ERA. The Equal Rights Amendment (ERA).":
+                "A 2.35 [ERA](/ˈi ˈɑɹ ˈA/). The Equal Rights Amendment ([ERA](/ˈi ˈɑɹ ˈA/)).",
+            "No. 4 in the poll. No. That is wrong.": "number 4 in the poll. No. That is wrong.",
             "AI tools, AIs, AI's role, AI-focused and OpenAI. Ai Weiwei.":
                 "[AI](/ˌAˈI/) tools, [AIs](/ˌAˈIz/), [AI's](/ˌAˈIz/) role, [AI](/ˌAˈI/)-focused and OpenAI. Ai Weiwei."})
 
@@ -99,6 +100,7 @@ class Spoken(unittest.TestCase):
                 "[Restaurants](/ɹˈɛstɹˌɑnts/) closed. One [restaurant’s](/ɹˈɛstɹˌɑnts/) chef. A restaurateur.",
             "Xi's aides met Xi. The starting XI flew to Xi'an.":
                 "[Xi's](/ʒˈiz/) aides met [Xi](/ʒˈi/). The starting XI flew to Xi'an.",
+            "S&P's best": "[S&P's](/ˈɛs ænd pˈiz/) best",
             "Uber Eats and Kelce's own": "[Uber](/ˈubəɹ/) Eats and [Kelce's](/kˈɛlsiz/) own"}, WORDS)
 
     def test_count_ignores_sound_spellings(self):

@@ -12,11 +12,12 @@ WORD_LIST = Path(__file__).resolve().parent.parent / "pronunciation.json"
 SOUNDS = re.compile(r"[AIOWYaeiouæɑɒɔəɛɜɪʊʌᵻᵊbdfhjklmnpstvwzðŋɡɹʃʒθʤʧɾʔˈˌ ]+")
 
 # Said letter by letter. Capitals only.
-INITIALS = ("AACC AFC ANT APRs CBA CBT CEO CPI DRS ERA ETFs FBI FIP GDP IBHE ICCB IPO ISAC ISM KC MLB NFC NFL OAA "
-            "OPS RBIs SAP SEC UAW USTR WAR WHIP").split()
-WRITTEN_AS = {"xwOBA": "expected woba", "wOBA": "woba", "wRC+": "W R C plus", "OPEC+": "OPEC plus", "S&P": "S and P",
-              "vs.": "versus", "Pt Diff": "point differential", "8-K": "8 K filing", "FAQs": "F A Qs",
-              "Mahomes": "Muh-homes", "Thielbar": "Teel-bar"}
+INITIALS = ("AACC AFC ANT APRs CBA CBT CEO CPI DRS ERA ETFs FAQs FBI FIP GDP IBHE ICCB IPO ISAC ISM KC MLB NFC NFL "
+            "OAA OPS RBIs SAP SEC UAW USTR WAR WHIP").split()
+LETTERS = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
+    "ˈA bˈi sˈi dˈi ˈi ˈɛf ʤˈi ˈAʧ ˈI ʤˈA kˈA ˈɛl ˈɛm ˈɛn ˈO pˈi kjˈu ˈɑɹ ˈɛs tˈi jˈu vˈi dˈʌbᵊlju ˈɛks wˈI zˈi").split()))
+WRITTEN_AS = {"xwOBA": "expected woba", "wOBA": "woba", "wRC+": "W R C plus", "OPEC+": "OPEC plus",
+              "vs.": "versus", "Pt Diff": "point differential", "8-K": "8 K filing"}
 
 ORDINALS = ("", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
             "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth",
@@ -63,7 +64,7 @@ def speakable(text, words):
     text = dates_and_times(text)
     text = sports(text)
     text = numerals_and_names(text)
-    text = re.sub(r"\b401\s*\(\s*k\s*\)(?=s\b|\W|$)", "four-oh-one K", text, flags=re.I)
+    text = re.sub(r"\b401\s*\(\s*k\s*\)(s\b)?", lambda m: "four-oh-one " + initials("K" + (m[1] or "")), text, flags=re.I)
     text = re.sub(r"(?<=\d)\s*°\s*F\b", " degrees Fahrenheit", text, flags=re.I)
     text = re.sub(r"(?<=\d)\s*mph\b", " miles per hour", text, flags=re.I)
     text = re.sub(r"(?<=\d)\s*%", " percent", text)
@@ -73,10 +74,23 @@ def speakable(text, words):
     text = re.sub(r"(\d)/(?=\d)", r"\1, ", text)
     text = re.sub(r"\b(\d{4})-(\d{2})\b", r"\1 to \2", text)
     text = re.sub(r"(\d+\.\d*?)0+ percent", lambda m: m[1].rstrip(".") + " percent", text)
-    text = re.sub(r"\b(" + "|".join(INITIALS) + r")\b",
-                  lambda m: " ".join(m[0].rstrip("s")) + ("s" if m[0].endswith("s") else ""), text)
+    text = re.sub(r"(?<![\w\[])(" + "|".join(INITIALS) + r")(['’]s)?\b", lambda m: initials(m[1], m[2] or ""), text)
     text = re.sub(r"(\d+)-(\d+)-(\d+)", r"\1 \2 \3", text)
     return ai(pronounce(text, words))
+
+
+def initials(letters, ending=""):
+    """Mark initials with the sound of each letter. Typed out as "E R A.", the voice software takes the last
+    letter for a middle initial, drops the period and runs two sentences together."""
+    sounds = " ".join(LETTERS[letter] for letter in letters.rstrip("s"))
+    if letters.endswith("s") or ending:
+        sounds = add_s(sounds)
+    return f"[{letters}{ending}](/{sounds}/)"
+
+
+def add_s(sounds):
+    """Add a plural or possessive s, as in cats, buses and dogs."""
+    return sounds + ("s" if sounds[-1] in "ptkfθ" else "ᵻz" if sounds[-1] in "szʃʒʧʤ" else "z")
 
 
 def plural(number, unit):
@@ -99,12 +113,12 @@ def dates_and_times(text):
         return f"{day:%B} {ORDINALS[day.day]}, {day.year}"
 
     def time_of_day(m):
-        """Say 7 p.m. as "7 P M", keeping the last period only when it also ends the sentence."""
+        """Say p.m. as letters, keeping the last period only when it also ends the sentence."""
         after = text[m.end():].lstrip(" \t")
         ends = not after or after.startswith("\n") or \
             (re.match(r"[A-Z]", after) and not AFTER_TIME.match(after)) or \
             (after[0] in "\"”'’" and after[1:2] in ("", " ", "\n"))
-        return f"{m[1]} {m[2].upper()} M" + ("." if m[3] and ends else "")
+        return f"{m[1]} {initials(m[2].upper() + 'M')}" + ("." if m[3] and ends else "")
 
     def month_day(m):
         month = next(name for name in MONTHS if name.lower().startswith(m[1].rstrip(".").lower()))
@@ -181,9 +195,7 @@ def pronounce(text, words):
         word, sounds = lookup[re.sub(r"[ \-‑–]", " ", m[1].casefold())]
         if len(word) <= 3 and m[1] != word:
             return m[0]
-        if m[2]:
-            sounds += "s" if sounds[-1] in "ptkfθ" else "ᵻz" if sounds[-1] in "szʃʒʧʤ" else "z"
-        return f"[{m[0]}](/{sounds}/)"
+        return f"[{m[0]}](/{add_s(sounds) if m[2] else sounds}/)"
     return re.sub(r"(?<![\w\[])(" + names + r")(['’]s)?(?![\w\]]|['’]\w)", mark, text, flags=re.I) if words else text
 
 

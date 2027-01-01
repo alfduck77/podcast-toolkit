@@ -15,5 +15,8 @@
   "Xi’s": {"phonemes": "ʒˈiz", "sounds_like": "ZHEEZ"},
   "Uber": {"phonemes": "ˈubəɹ", "sounds_like": "OO-ber"},
   "Uber's": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"},
-  "Uber’s": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"}
+  "Uber’s": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"},
+  "Mahomes": {"phonemes": "mˈʌhˈOmz", "sounds_like": "muh-HOMES"},
+  "Thielbar": {"phonemes": "tˌilbˈɑɹ", "sounds_like": "teel-BAR"},
+  "S&P": {"phonemes": "ˈɛs ænd pˈi", "sounds_like": "S and P"}
 }
