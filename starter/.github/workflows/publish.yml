@@ -1,0 +1,17 @@
+name: Publish
+
+# Runs when a new script is saved. The recording and publishing are done by podcast-toolkit.
+on:
+  push:
+    branches: [main]
+    paths: ["episodes/**", "show.json", "cover.jpg"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    uses: alfduck77/podcast-toolkit/.github/workflows/publish.yml@stable

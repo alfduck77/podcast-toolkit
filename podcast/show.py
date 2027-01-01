@@ -19,6 +19,7 @@ class Show:
     voice: str                          # any American English Kokoro voice, such as am_michael
     words_per_minute: int = 165         # this voice's usual pace with pauses; used to catch bad recordings
     usual_minutes: int | None = None    # warn (but still publish) when more than 3 minutes off
+    online: bool = True                 # false while trying out a new show: it records, but nothing goes online
     publish_time: str = "07:00"         # Central time shown in podcast apps
     new_episodes: str = "every script"  # or "on request", named in publish-request.json
     keep: int = 8                       # episodes in the feed
@@ -30,10 +31,14 @@ class Show:
 
     def __post_init__(self):
         self.pauses = {"paragraph": 0.8, "story": 0.6, "section": 1.2, **self.pauses}
+        if "[" in self.name + self.description + self.address:
+            raise ValueError("show.json still has blanks in [brackets] to fill in")
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+", self.address):
             raise ValueError("address must look like https://name.github.io/show, with no slash at the end")
         if not re.fullmatch(r"a[fm]_[a-z]+", self.voice):
             raise ValueError(f"{self.voice!r} is not an American English Kokoro voice")
+        if not isinstance(self.online, bool):
+            raise ValueError("online must be true or false")
         if self.new_episodes not in ("every script", "on request"):
             raise ValueError('new_episodes must be "every script" or "on request"')
         time.fromisoformat(self.publish_time)

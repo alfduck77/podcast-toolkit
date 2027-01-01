@@ -240,6 +240,29 @@ class Shows(unittest.TestCase):
                 self.assertRaises(RuntimeError):
             feed.live_episodes(a_show, first_episode=True)
 
+    def test_new_show_needs_no_feed(self):
+        self.write("2026-12-05.json", JSON)
+        with mock.patch.object(feed, "fetch", return_value=None):
+            self.assertEqual(feed.live_episodes(self.show()), {})               # its first script
+            self.write("2026-12-06.json", JSON)
+            self.assertEqual(feed.live_episodes(self.show(online=False)), {})   # not online yet
+            with self.assertRaises(RuntimeError):
+                feed.live_episodes(self.show())
+
+    def test_starter_kit(self):
+        starter = Path(__file__).resolve().parent.parent / "starter"
+        with self.assertRaisesRegex(ValueError, "blanks"):
+            show.load(starter)
+        settings = json.loads((starter / "show.json").read_text())
+        self.assertFalse(settings["online"])
+        a_show = self.show(**{**settings, "name": "New", "description": "About", "address": ADDRESS})
+        self.write("2026-12-05.json", (starter / "example-script.json").read_text())
+        self.assertEqual(self.site(a_show, {})[0], ["2026-12-05"])
+
+    def test_address_must_match_the_repository(self):
+        with mock.patch.dict("os.environ", GITHUB_REPOSITORY="example/other"), self.assertRaises(SystemExit):
+            commands.publish(self.show(), None)
+
     def test_incomplete_download_stops(self):
         a_show = self.show()
         self.write("2026-12-05.json", JSON)

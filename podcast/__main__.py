@@ -9,6 +9,7 @@ python -m podcast words FILE      check a word list and start using it
 SHOW is the folder holding the show's repository. Nothing here puts anything online.
 """
 import argparse
+import os
 import shutil
 import sys
 import time
@@ -31,6 +32,9 @@ def record_episode(show, paragraphs, output, models):
 
 def publish(show, args):
     from . import voice
+    repository = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
+    if all(repository) and show.address != f"https://{repository[0].lower()}.github.io/{repository[2]}":
+        sys.exit(f"The address in show.json, {show.address}, doesn't match this repository, {repository[2]}.")
     name, first = args.episode, args.first_episode
     if not name:
         name, asked_first = feed.request(show)
@@ -44,6 +48,11 @@ def publish(show, args):
         shutil.copy(audio, "new-audio")
         return seconds
     feed.build(show, args.output, live, feed.choose(show, live, name or None), record)
+    if not show.online:
+        print("::notice::This show isn't online yet. The recording is under Artifacts on this page.")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"online={str(show.online).lower()}\n")
 
 
 def check(show, args):

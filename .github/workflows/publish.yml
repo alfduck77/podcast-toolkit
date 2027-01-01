@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    outputs:
+      online: ${{ steps.build.outputs.online }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -49,6 +51,7 @@ jobs:
           curl -fsSL --retry 3 -o newest.json https://raw.githubusercontent.com/alfduck77/podcast-toolkit/main/pronunciation.json
           python -m podcast words newest.json
       - name: Record and build
+        id: build
         working-directory: toolkit
         env:
           EPISODE: ${{ inputs.episode }}
@@ -62,13 +65,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-pages-artifact@v4
-        if: inputs.publish
+        if: inputs.publish && steps.build.outputs.online == 'true'
         with:
           path: toolkit/site
 
   publish:
     needs: record
-    if: inputs.publish
+    if: inputs.publish && needs.record.outputs.online == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

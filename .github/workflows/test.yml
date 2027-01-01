@@ -49,8 +49,31 @@ jobs:
           path: sample.mp3
           retention-days: 14
 
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Set up a pretend show from the starter kit
+        run: |
+          cp -r starter pretend && mkdir pretend/episodes
+          sed -i 's/\[Show name\]/Pretend Show/; s/\[One sentence about the show\]/A test./; s/\[repository-name\]/pretend-show/' pretend/show.json
+          cp pretend/example-script.json pretend/episodes/2027-01-01.json
+      - name: Record its first episode without publishing
+        run: GITHUB_REPOSITORY=alfduck77/pretend-show python -m podcast publish pretend --models ~/voice-files
+      - name: Check the result
+        run: |
+          grep -q "<title>Pretend Show</title>" site/feed.xml
+          test -s site/episodes/2027-01-01.mp3
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sample-starter
+          path: new-audio
+          retention-days: 14
+
   release:
-    needs: show
+    needs: [show, starter]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

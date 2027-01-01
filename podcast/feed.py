@@ -40,10 +40,14 @@ def fetch(address):
 
 
 def live_episodes(show, first_episode=False):
-    """Map each published episode's name to its entry in the live feed."""
+    """Map each published episode's name to its entry in the live feed.
+
+    A missing feed is normal for a new show: one with a single script, or one that isn't online yet.
+    """
     data = fetch(show.address + "/feed.xml")
     if data is None:
-        if first_episode:
+        if first_episode or not show.online or len(script.names(show)) == 1:
+            print("There is no feed yet, so this is a new show.", flush=True)
             return {}
         raise RuntimeError(f"There is no feed at {show.address}. Stopping so no episodes are lost. "
                            "For a brand-new show, turn on the first-episode option.")
