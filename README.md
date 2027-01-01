@@ -43,4 +43,6 @@ Never change `address` or `episode_id` for a show that already has listeners. Po
 
 **A pronunciation:** change pronunciation.json. It applies to the next recording of every show. `phonemes` holds the exact sounds and `sounds_like` is a plain-English guide. Whole words match in any capitalization, except that words of three letters or fewer must match exactly. Plurals need their own entries. If the list has an error in it, recordings use the last version that passed the tests.
 
+**To hear a word or a voice first:** go to [Actions → Hear a sample](https://github.com/alfduck77/podcast-toolkit/actions/workflows/sample.yml), then Run workflow. The MP3s appear under the run's Artifacts. To try a pronunciation that isn't in the list yet, write it in the text as `[word](/sounds/)`.
+
 **The system:** change it on main. The tests then check it against every show: they run the offline tests, rebuild each live feed and compare it, and record a sample in each voice. Nothing is published. If everything passes, the `stable` branch moves to the new version, and shows use it for their next episode. To go back, point `stable` at an earlier version.

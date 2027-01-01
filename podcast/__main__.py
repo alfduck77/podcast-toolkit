@@ -3,7 +3,7 @@
 python -m podcast publish SHOW    record any new episode and build the website in ./site
 python -m podcast check SHOW      rebuild the live feed without recording, and report any differences
 python -m podcast sample SHOW     record the first few paragraphs of the newest script
-python -m podcast say SHOW TEXT   record TEXT in the show's voice
+python -m podcast say VOICE TEXT  record TEXT in any Kokoro voice, such as am_liam
 python -m podcast words FILE      check a word list and start using it
 
 SHOW is the folder holding the show's repository. Nothing here puts anything online.
@@ -17,10 +17,10 @@ from pathlib import Path
 from . import feed, script, show as shows, spoken
 
 
-def record_episode(show, spoken_text, output, models):
+def record_episode(show, paragraphs, output, models):
     from . import voice
     words = spoken.load_words()
-    lines = [(pause, spoken.speakable(text, words)) for pause, text in spoken_text]
+    lines = [(pause, spoken.speakable(text, words)) for pause, text in paragraphs]
     speaker = voice.Voice(show.voice, models)
     start = time.time()
     seconds = voice.record(lines, speaker, show.pauses, output)
@@ -63,8 +63,12 @@ def sample(show, args):
     record_episode(show, newest.spoken[:args.paragraphs], args.output, args.models)
 
 
-def say(show, args):
-    record_episode(show, [("", args.text)], args.output, args.models)
+def say(args):
+    from . import voice
+    text = spoken.speakable(args.text, spoken.load_words())
+    speaker = voice.Voice(args.target, args.models)
+    print(f"Text sent to the voice: {text}\nSounds: {speaker.sounds(text)[0]}")
+    voice.record([("", text)], speaker, {"paragraph": 0}, args.output)
 
 
 def words(file):
@@ -81,7 +85,7 @@ def words(file):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["publish", "check", "sample", "say", "words"])
-    parser.add_argument("target", help="the show's folder, or a word list file")
+    parser.add_argument("target", help="a show's folder, a voice or a word list file")
     parser.add_argument("text", nargs="?", default="")
     parser.add_argument("--episode", default="", help="YYYY-MM-DD; leave out to publish whatever is new")
     parser.add_argument("--first-episode", action="store_true", help="only for a brand-new show")
@@ -92,7 +96,9 @@ def main():
     if args.command == "words":
         return words(args.target)
     args.output = args.output or ("site" if args.command in ("publish", "check") else "sample.mp3")
-    {"publish": publish, "check": check, "sample": sample, "say": say}[args.command](shows.load(args.target), args)
+    if args.command == "say":
+        return say(args)
+    {"publish": publish, "check": check, "sample": sample}[args.command](shows.load(args.target), args)
 
 
 if __name__ == "__main__":

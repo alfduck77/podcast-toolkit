@@ -1,0 +1,36 @@
+name: Hear a sample
+
+# Records a sentence so a pronunciation or a voice can be heard first. Nothing is published.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: What to say
+        required: true
+      voices:
+        description: Kokoro voices to use, separated by spaces
+        default: am_michael am_liam
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Record
+        env:
+          TEXT: ${{ inputs.text }}
+          VOICES: ${{ inputs.voices }}
+        run: |
+          mkdir samples
+          for voice in $VOICES; do
+            python -m podcast say "$voice" "$TEXT" --models ~/voice-files --output "samples/$voice.mp3"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: samples
+          path: samples
+          retention-days: 14
