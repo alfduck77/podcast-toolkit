@@ -4,7 +4,7 @@ name: Test on every show
 on:
   push:
     branches: [main]
-    paths: ["podcast/**", "tests/**", "shows.json", "pronunciation.json", "*.txt", ".github/**"]
+    paths: ["podcast/**", "tests/**", "starter/**", "shows.json", "pronunciation.json", "*.txt", ".github/**"]
   workflow_dispatch:
 
 permissions:

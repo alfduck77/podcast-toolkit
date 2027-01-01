@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -56,8 +57,17 @@ class Spoken(unittest.TestCase):
             "From 9am to 5pm, daily.": "From 9 [AM](/ˈA ˈɛm/) to 5 [PM](/pˈi ˈɛm/), daily.",
             "I am ready. AM radio and PM duties.": "I am ready. AM radio and PM duties."})
 
+    def test_date_ranges_and_slashes(self):
+        self.check({
+            "May 10-12, Sept. 5 and 12/5/2026.": "May tenth to twelfth, September fifth and December fifth, 2026.",
+            "Soldiers march 2 miles. It may 10 times.": "Soldiers march 2 miles. It may 10 times.",
+            "3/4 of them, 2 1/2 years, 24/7 and 9/11.":
+                "three quarters of them, 2 and one half years, 24, 7 and 9, 11."})
+
     def test_money_and_units(self):
         self.check({
+            "$500 t-shirts, $100 m/m, $1.5bn and $500m.":
+                "500 dollar t-shirts, 100 dollars m/m, 1.5 billion dollars and 500 million dollars.",
             "$2.4B, $3.5 million and $25.": "2.4 billion dollars, 3.5 million dollars and 25 dollars.",
             "$3.5 and $3.05 and $4.00.": "3 dollars and 50 cents and 3 dollars and 5 cents and 4 dollars.",
             "$1, $1.01 and a $1.5-billion deal": "1 dollar, 1 dollar and 1 cent and a 1.5 billion dollar deal",
@@ -79,6 +89,10 @@ class Spoken(unittest.TestCase):
             "King Charles III met Joe Milton III. Super Bowl LX; World War II; Title IX.":
                 "King Charles the third met Joe Milton the third. Super Bowl 60; World War 2; Title 9.",
             "MI6, I agree, IV therapy, Super Bowl IIX.": "MI6, I agree, IV therapy, Super Bowl IIX.",
+            "Class C shares, Medicare Part D and Type C. Phase III. Grand Theft Auto VI.":
+                "Class C shares, Medicare Part D and Type C. Phase 3. Grand Theft Auto 6.",
+            "On Monday X announced it. In Kansas I saw rain.": "On Monday X announced it. In Kansas I saw rain.",
+            "Martin Luther King Jr. Day is Monday.": "Martin Luther King Junior Day is Monday.",
             "Demetrius Knight Jr. did not practice": "Demetrius Knight Junior did not practice",
             "He praised King Jr. Then he left.": "He praised King Junior. Then he left.",
             "A resume featuring wins. Play will resume.": "A résumé featuring wins. Play will resume."})
@@ -98,8 +112,8 @@ class Spoken(unittest.TestCase):
             "Notre Dame and Notre-Dame": "[Notre Dame](/nˈOɾəɹ dˈAm/) and [Notre-Dame](/nˈOɾəɹ dˈAm/)",
             "Restaurants closed. One restaurant’s chef. A restaurateur.":
                 "[Restaurants](/ɹˈɛstɹˌɑnts/) closed. One [restaurant’s](/ɹˈɛstɹˌɑnts/) chef. A restaurateur.",
-            "Xi's aides met Xi. The starting XI flew to Xi'an.":
-                "[Xi's](/ʒˈiz/) aides met [Xi](/ʒˈi/). The starting XI flew to Xi'an.",
+            "Xi's aides met Xi. The starting XI's flight to Xi'an.":
+                "[Xi's](/ʒˈiz/) aides met [Xi](/ʒˈi/). The starting XI's flight to Xi'an.",
             "S&P's best": "[S&P's](/ˈɛs ænd pˈiz/) best",
             "Uber Eats and Kelce's own": "[Uber](/ˈubəɹ/) Eats and [Kelce's](/kˈɛlsiz/) own"}, WORDS)
 
@@ -179,6 +193,11 @@ class Shows(unittest.TestCase):
         notes = feed.show_notes(episode)
         self.assertIn('<p><b>Markets &amp; Economy</b></p><ul><li>Stocks drift (<a href="https://example.com/inline">', notes)
         self.assertIn('; <a href="https://example.com/a">Reuters</a>; <a href="https://example.com/b">AP</a>)</li>', notes)
+
+    def test_headings_that_are_questions(self):
+        self.write("2026-12-07.md", "# Hello\n\n## News\n\n### Is it over?\n\nYes.\n")
+        self.assertEqual([text for _, text in script.read(self.show(), "2026-12-07").spoken],
+                         ["Hello.", "News.", "Is it over?", "Yes."])
 
     def test_json_script(self):
         self.write("2026-12-07.json", JSON)
@@ -271,6 +290,43 @@ class Shows(unittest.TestCase):
     def test_address_must_match_the_repository(self):
         with mock.patch.dict("os.environ", GITHUB_REPOSITORY="example/other"), self.assertRaises(SystemExit):
             commands.publish(self.show(), None)
+
+    def test_dropped_downloads_are_tried_again(self):
+        good = mock.MagicMock()
+        good.__enter__.return_value.read.return_value = b"all of it"
+        busy = feed.HTTPError("https://x", 429, "busy", None, None)
+        drops = [feed.IncompleteRead(b"part"), ConnectionResetError(), busy, good]
+        with mock.patch.object(feed, "urlopen", side_effect=drops), mock.patch("time.sleep"):
+            self.assertEqual(feed.fetch("https://x"), b"all of it")
+        refused = feed.HTTPError("https://x", 403, "no", None, None)
+        with mock.patch.object(feed, "urlopen", side_effect=refused), self.assertRaises(feed.HTTPError):
+            feed.fetch("https://x")
+
+    def test_live_feed_is_never_a_saved_copy(self):
+        self.write("2026-12-05.json", JSON)
+        with mock.patch.object(feed, "fetch", return_value=None) as fetch:
+            feed.live_episodes(self.show())
+            feed.live_episodes(self.show())
+        first, second = (call.args[0] for call in fetch.call_args_list)
+        self.assertTrue(first.startswith(ADDRESS + "/feed.xml?fresh="))
+        self.assertNotEqual(first, second)
+
+    def test_recording_that_fails_the_length_check_is_kept(self):
+        self.write("2026-12-05.json", JSON)
+        here = os.getcwd()
+        os.chdir(self.folder)
+        self.addCleanup(os.chdir, here)
+
+        def recording(a_show, paragraphs, output, models):
+            Path(output).write_bytes(b"too short")
+            return 5, 1000
+        arguments = mock.Mock(episode="", first_episode=False, output="site", models="")
+        with mock.patch.object(feed, "fetch", return_value=None), \
+                mock.patch.object(commands, "record_episode", recording), \
+                mock.patch.dict("os.environ", GITHUB_REPOSITORY="", GITHUB_OUTPUT=""), \
+                self.assertRaisesRegex(ValueError, "Not publishing"):
+            commands.publish(self.show(), arguments)
+        self.assertTrue((self.folder / "new-audio" / "2026-12-05.mp3").exists())
 
     def test_incomplete_download_stops(self):
         a_show = self.show()

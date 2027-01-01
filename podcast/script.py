@@ -107,13 +107,13 @@ def from_text(show, name, text, summary, title):
             if not sections:
                 sections.append(("", []))
             sections[-1][1].append((heading, []))
-            spoken.append(("story", heading + "."))
+            spoken.append(("story", sentence(heading)))
         elif line.startswith("## "):
             heading = re.sub(r"^\d+\.\s*", "", line[3:]).strip()
             sections.append((heading, []))
-            spoken.append(("section", heading.replace("&", "and") + "."))
+            spoken.append(("section", sentence(heading.replace("&", "and"))))
         elif line.startswith("# "):
-            spoken.append(("", show.fill(show.opening, name) or line[2:].strip() + "."))
+            spoken.append(("", show.fill(show.opening, name) or sentence(line[2:].strip())))
         else:
             plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
             spoken.append(("", re.sub(r"[*_`]", "", plain)))
@@ -123,6 +123,10 @@ def from_text(show, name, text, summary, title):
         paragraphs = (p.strip() for p in re.split(r"\n\s*\n", text))
         summary = next((p for p in paragraphs if p and not p.startswith(("#", "|", "---"))), "")
     return Episode(name, title or show.fill(show.episode_title, name), summary, spoken, sections)
+
+
+def sentence(heading):
+    return heading if heading.endswith((".", "?", "!")) else heading + "."
 
 
 def table_row(header, cells):

@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ["episodes/**", "show.json", "cover.jpg"]
   workflow_dispatch:
+    inputs:
+      first_episode:
+        description: "Only for going live for the first time with more than one script saved"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,3 +20,5 @@ permissions:
 jobs:
   publish:
     uses: alfduck77/podcast-toolkit/.github/workflows/publish.yml@stable
+    with:
+      first_episode: ${{ github.event_name != 'push' && inputs.first_episode }}

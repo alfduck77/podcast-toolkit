@@ -25,7 +25,10 @@ ORDINALS = ("", "first", "second", "third", "fourth", "fifth", "sixth", "seventh
             "twenty-fourth", "twenty-fifth", "twenty-sixth", "twenty-seventh", "twenty-eighth",
             "twenty-ninth", "thirtieth", "thirty-first")
 MONTHS = "January February March April May June July August September October November December".split()
-MONTH = "|".join(MONTHS + [m[:3] + r"\." for m in MONTHS if m != "May"])
+MONTH = "|".join(MONTHS + [m[:3] + r"\." for m in MONTHS if m != "May"] + [r"Sept\."])
+FRACTIONS = {"1/2": "one half", "1/3": "one third", "2/3": "two thirds", "1/4": "one quarter", "3/4": "three quarters"}
+AFTER_JR = (r"(?:Day|Holiday|Boulevard|Avenue|Street|Drive|Way|Park|Center|Memorial|Library|Hospital|Foundation|"
+            r"Elementary|Middle|High|School|Award|Classic)\b")  # names such as Martin Luther King Jr. Day
 TEAMS = "|".join(
     ["Red Sox", "White Sox", "Blue Jays"] +
     ("Cardinals Falcons Ravens Bills Panthers Bears Bengals Browns Cowboys Broncos Lions Packers Texans Colts "
@@ -71,7 +74,7 @@ def speakable(text, words):
     text = money(text)
     text = re.sub(r"(\d+)\.00\b", r"\1", text)
     text = re.sub(r"(?<![\d.])\.(\d)(\d\d)\b", batting_average, text)
-    text = re.sub(r"(\d)/(?=\d)", r"\1, ", text)
+    text = slashes(text)
     text = re.sub(r"\b(\d{4})-(\d{2})\b", r"\1 to \2", text)
     text = re.sub(r"(\d+\.\d*?)0+ percent", lambda m: m[1].rstrip(".") + " percent", text)
     text = re.sub(r"(?<![\w\[])(" + "|".join(INITIALS) + r")(['’]s)?\b", lambda m: initials(m[1], m[2] or ""), text)
@@ -120,13 +123,30 @@ def dates_and_times(text):
             (after[0] in "\"”'’" and after[1:2] in ("", " ", "\n"))
         return f"{m[1]} {initials(m[2].upper() + 'M')}" + ("." if m[3] and ends else "")
 
+    def slash_date(m):
+        month, day = int(m[1]), int(m[2])
+        return f"{MONTHS[month - 1]} {ORDINALS[day]}, {m[3]}" if 1 <= month <= 12 and 1 <= day <= 31 else m[0]
+
+    def month_days(m):
+        first, last = int(m[2]), int(m[3])
+        return f"{m[1]} {first} to {ORDINALS[last]}" if 1 <= first < last <= 31 else m[0]
+
     def month_day(m):
         month = next(name for name in MONTHS if name.lower().startswith(m[1].rstrip(".").lower()))
         return f"{month} {ORDINALS[int(m[2])]}" if 1 <= int(m[2]) <= 31 else m[0]
 
     text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", full_date, text)
+    text = re.sub(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])", slash_date, text)
     text = TIME_OF_DAY.sub(time_of_day, text)
-    return re.sub(r"\b(" + MONTH + r")\s+([0-9]{1,2})(?:st|nd|rd|th)?(?!\w)", month_day, text, flags=re.I)
+    text = re.sub(r"\b(" + MONTH + r")\s+(\d{1,2})[-–](\d{1,2})(?![\w–-])", month_days, text)
+    return re.sub(r"\b(" + MONTH + r")\s+([0-9]{1,2})(?:st|nd|rd|th)?(?!\w)", month_day, text)
+
+
+def slashes(text):
+    """Say 3/4 as "three quarters". Other slashes between numbers, as in 24/7 or .249/.305, become a pause."""
+    text = re.sub(r"(?<![\d/.])(\d+ )?(" + "|".join(FRACTIONS) + r")(?![\d/])",
+                  lambda m: (m[1] + "and " if m[1] else "") + FRACTIONS[m[2]], text)
+    return re.sub(r"(\d)/(?=\d)", r"\1, ", text)
 
 
 def sports(text):
@@ -159,13 +179,14 @@ def numerals_and_names(text):
         return f"{m[1]}the {ORDINALS[number]}" if number and number <= 31 else m[0]
 
     def junior(m):
-        ends = m[3] and re.match(r"\s*(?:$|[A-Z\"'”’])", text[m.end():])
+        ends = m[3] and re.match(r"\s*(?!" + AFTER_JR + r")(?:$|[A-Z\"'”’])", text[m.end():])
         return m[1] + {"Jr": "Junior", "Sr": "Senior"}[m[2]] + ("." if ends else "")
 
-    text = re.sub(r"\b((?:Super Bowl|World War|Division|Title|Chapter|Article|Section|Act|Part|Phase|Type|"
-                  r"Level|Volume|Book|Class|Category)\s+)([IVXLCDM]+)\b", title, text)
-    text = re.sub(r"\b((?:(?:King|Queen|Pope|Prince|Emperor)\s+[A-Z][a-z]+|[A-Z][a-z]+\s+[A-Z][a-z]+)\s+)"
-                  r"([IVX]{1,6})\b", person, text)
+    text = re.sub(r"\b(Super Bowl\s+)([IVXLCDM]+)\b", title, text)
+    text = re.sub(r"\b((?:World War|Division|Title|Chapter|Article|Section|Act|Part|Phase|Type|Level|Volume|Book|Class|"
+                  r"Category|Grand Theft Auto)\s+)([IVX]+)\b", title, text)  # not Class C or Medicare Part D
+    text = re.sub(r"\b((?:King|Queen|Pope|Prince|Emperor)\s+[A-Z][a-z]+\s+)([IVX]{1,6})\b", person, text)
+    text = re.sub(r"\b([A-Z][a-z]+\s+[A-Z][a-z]+\s+)(II|III|IV)\b", person, text)  # not X the company, or "I"
     text = re.sub(r"(?<=[A-Za-z])(,?\s+)(Jr|Sr)\b(\.)?", junior, text)
     return re.sub(r"\b((?:a|an|the|his|her|their|its|our|your|my|strong|impressive|weak|tournament|playoff)\s+)"
                   r"resume\b", r"\1résumé", text, flags=re.I)  # the noun only; "play will resume" is left alone
@@ -175,14 +196,15 @@ def money(text):
     scales = {"b": "billion", "m": "million", "t": "trillion"}
 
     def say(m):
-        amount, scale = m[1], m[2]
+        amount, scale = m[1], m[2] or m[3]
         if scale:
             return f"{amount} {scales.get(scale.lower(), scale.lower())} dollars"
         dollars, _, cents = amount.partition(".")
         cents = int((cents + "0")[:2]) if cents else 0  # $3.5 is 50 cents, not 5
         return plural(dollars, "dollar") + (f" and {plural(cents, 'cent')}" if cents else "")
-    text = re.sub(r"(?<![\w$])\$(\d+(?:,\d{3})*(?:\.\d+)?)(?:(?:\s*|-)(billion|million|trillion|[BMT])\b)?", say, text, flags=re.I)
-    return re.sub(r"dollars (deal|floor|cap|contract|extension|salary)\b", r"dollar \1", text)
+    text = re.sub(r"(?<![\w$])\$(\d+(?:,\d{3})*(?:\.\d+)?)(?:(?:\s*|-)(billion|million|trillion)\b|([bmt])n?\b(?!-))?",
+                  say, text, flags=re.I)
+    return re.sub(r"dollars (deal|floor|cap|contract|extension|salary|t-shirts?)\b", r"dollar \1", text)
 
 
 def pronounce(text, words):

@@ -41,11 +41,11 @@ The Daily News Brief uses am_michael and W-E-Pod uses am_liam.
 
 Write a real first episode and save it as the README describes. The show records it, but nothing goes online while `online` is false. Give the owner a link to the run so they can download the recording under Artifacts and listen.
 
-Change the script, voice or pauses until the owner is happy. Saving a change records it again.
+Change the script, voice or pauses until the owner is happy. Saving a change records it again. Before going live, delete any test scripts that shouldn't be published.
 
 ## 5. Go live
 
-1. When the owner says so, change `online` to true in `show.json`. In the same change, set `words_per_minute` to the pace shown by "Length check" in the last recording's log, so a cut-off episode is caught. Saving that publishes the episode.
+1. When the owner says so, change `online` to true in `show.json`. In the same change, set `words_per_minute` to the pace shown by "Length check" in the last recording's log, so a cut-off episode is caught. Saving that publishes the episode. If more than one script is saved, that run stops to be safe. Go to Actions, then Publish, then Run workflow, and turn on the first-episode option.
 2. Give the owner the feed address, `https://alfduck77.github.io/repository-name/feed.xml`, to paste into the search box of their podcast app.
 3. Add the repository to [shows.json](shows.json) here, so changes to the toolkit are tested on it too.
 4. If the show has a schedule, set up a scheduled task that says only to make today's episode by following the repository's README.

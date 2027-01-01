@@ -43,8 +43,8 @@ def publish(show, args):
 
     def record(episode, audio):
         seconds, words = record_episode(show, episode.spoken, audio, args.models)
+        shutil.copy(audio, "new-audio")  # before the check, so a recording that fails can be heard
         voice.check_length(words, seconds, show, episode.minutes)
-        shutil.copy(audio, "new-audio")
         return seconds
     feed.build(show, args.output, live, feed.choose(show, live, name or None), record)
     if not show.online:

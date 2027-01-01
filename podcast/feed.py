@@ -10,8 +10,9 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import format_datetime
+from http.client import IncompleteRead
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from . import script
@@ -23,17 +24,18 @@ ET.register_namespace("atom", ATOM[1:-1])
 
 
 def fetch(address):
-    """Download an address. Returns None if nothing is there."""
+    """Download an address, trying again after a dropped connection. Returns None if nothing is there."""
     for attempt in range(4):
         try:
-            with urlopen(Request(address, headers={"User-Agent": "podcast-toolkit"}), timeout=60) as response:
+            headers = {"User-Agent": "podcast-toolkit", "Cache-Control": "no-cache"}
+            with urlopen(Request(address, headers=headers), timeout=60) as response:
                 return response.read()
         except HTTPError as error:
             if error.code == 404:
                 return None
-            if attempt == 3 or 400 <= error.code < 500:
+            if attempt == 3 or (400 <= error.code < 500 and error.code not in (408, 429)):
                 raise
-        except (URLError, TimeoutError):
+        except (OSError, IncompleteRead):
             if attempt == 3:
                 raise
         time.sleep(2 ** attempt)
@@ -44,7 +46,8 @@ def live_episodes(show, first_episode=False):
 
     A missing feed is normal for a new show: one with a single script, or one that isn't online yet.
     """
-    data = fetch(show.address + "/feed.xml")
+    # The changing address avoids a saved copy, which could be missing an episode published minutes ago.
+    data = fetch(f"{show.address}/feed.xml?fresh={time.time_ns()}")
     if data is None:
         if first_episode or not show.online or len(script.names(show)) == 1:
             print("There is no feed yet, so this is a new show.", flush=True)
