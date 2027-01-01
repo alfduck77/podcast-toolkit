@@ -9,5 +9,11 @@
   "restaurant": {"phonemes": "ɹˈɛstɹˌɑnt", "sounds_like": "REST-ront"},
   "restaurants": {"phonemes": "ɹˈɛstɹˌɑnts", "sounds_like": "REST-ronts"},
   "restaurant's": {"phonemes": "ɹˈɛstɹˌɑnts", "sounds_like": "REST-ronts"},
-  "restaurant’s": {"phonemes": "ɹˈɛstɹˌɑnts", "sounds_like": "REST-ronts"}
+  "restaurant’s": {"phonemes": "ɹˈɛstɹˌɑnts", "sounds_like": "REST-ronts"},
+  "Xi": {"phonemes": "ʒˈi", "sounds_like": "ZHEE"},
+  "Xi's": {"phonemes": "ʒˈiz", "sounds_like": "ZHEEZ"},
+  "Xi’s": {"phonemes": "ʒˈiz", "sounds_like": "ZHEEZ"},
+  "Uber": {"phonemes": "ˈubəɹ", "sounds_like": "OO-ber"},
+  "Uber's": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"},
+  "Uber’s": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"}
 }
