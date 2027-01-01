@@ -18,5 +18,11 @@
   "Uber’s": {"phonemes": "ˈubəɹz", "sounds_like": "OO-berz"},
   "Mahomes": {"phonemes": "mˈʌhˈOmz", "sounds_like": "muh-HOMES"},
   "Thielbar": {"phonemes": "tˌilbˈɑɹ", "sounds_like": "teel-BAR"},
-  "S&P": {"phonemes": "ˈɛs ænd pˈi", "sounds_like": "S and P"}
+  "S&P": {"phonemes": "ˈɛs ænd pˈi", "sounds_like": "S and P"},
+  "Munger": {"phonemes": "mˈʌŋɡəɹ", "sounds_like": "MUNG-gurr, rhymes with hunger"},
+  "Hochul": {"phonemes": "hˈOkəl", "sounds_like": "HOKE-ul"},
+  "Kushner": {"phonemes": "kˈʊʃnəɹ", "sounds_like": "KOOSH-ner"},
+  "Caleb": {"phonemes": "kˈAləb", "sounds_like": "KAY-lub"},
+  "Eiger": {"phonemes": "ˈIɡəɹ", "sounds_like": "EYE-gurr"},
+  "Iger": {"phonemes": "ˈIɡəɹ", "sounds_like": "EYE-gurr"}
 }
