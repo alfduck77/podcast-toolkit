@@ -25,6 +25,14 @@ To start a new show, follow [NEW-SHOW.md](NEW-SHOW.md).
 
 Never change `address` or `episode_id` for a show that already has listeners. Podcast apps would show every episode twice.
 
+## Optional host for JSON scripts
+
+Keep `voice` as the narrator. To add a host, set a distinct `"host_voice": "af_heart"` in the show's `show.json`. The narrator and host share the same Kokoro model, word list and normal speed. Leave the setting out for a single voice. Existing text scripts and plain JSON strings always use the narrator.
+
+In [the dialogue example](starter/example-dialogue.json), `intro`, each story's `narration` and `outro` use ordered lists of turns. Each turn has exactly two fields, for example `{"speaker": "host", "text": "What happened next?"}`. Use `host` or `narrator`. Roles stay out of speech and show notes. One turn can contain several paragraphs. The story pause applies once before each story and the outro. Ordinary exchanges use the paragraph pause. Count the spoken words of both roles together when estimating the running time.
+
+To preview locally, use `python -m podcast sample SHOW --models ~/voice-files` on a working copy with a test script as its latest episode. Keep test scripts out of a live show's episodes folder.
+
 ## Changing something
 
 **A rule:** change RULES.md. It applies to the next episode of every show.

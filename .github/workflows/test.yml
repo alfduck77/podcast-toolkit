@@ -72,6 +72,25 @@ jobs:
           path: new-audio
           retention-days: 14
 
+      - name: Test the optional host and narrator together without publishing
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          path = Path("pretend/show.json")
+          settings = json.loads(path.read_text())
+          settings.update(voice="am_michael", host_voice="af_heart", pauses={"story": 2.2})
+          path.write_text(json.dumps(settings))
+          PYTHON
+          cp starter/example-dialogue.json pretend/episodes/2027-01-02.json
+          python -m podcast sample pretend --models ~/voice-files --output dialogue.mp3
+          test -s dialogue.mp3
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sample-dialogue
+          path: dialogue.mp3
+          retention-days: 14
+
   release:
     needs: [show, starter]
     if: github.ref == 'refs/heads/main'

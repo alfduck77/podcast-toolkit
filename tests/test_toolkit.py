@@ -190,7 +190,7 @@ class Shows(unittest.TestCase):
         episode = script.read(a_show, "2026-12-07")
         self.assertEqual(episode.title, "Morning Show: Monday, December 7, 2026")
         self.assertEqual(episode.summary, "Good morning. Markets were calm.")
-        self.assertEqual(episode.spoken, [
+        self.assertEqual([(p.pause, p.text) for p in episode.spoken], [
             ("", "Here is Monday, December 7, 2026."), ("", "Good morning. Markets were calm."),
             ("section", "Markets and Economy."), ("story", "Stocks drift."),
             ("", "The S&P 500 rose 0.40 percent, Reuters says."), ("", "Chiefs, record 9 and 3."), ("", "Bye.")])
@@ -200,14 +200,14 @@ class Shows(unittest.TestCase):
 
     def test_headings_that_are_questions(self):
         self.write("2026-12-07.md", "# Hello\n\n## News\n\n### Is it over?\n\nYes.\n")
-        self.assertEqual([text for _, text in script.read(self.show(), "2026-12-07").spoken],
+        self.assertEqual([p.text for p in script.read(self.show(), "2026-12-07").spoken],
                          ["Hello.", "News.", "Is it over?", "Yes."])
 
     def test_json_script(self):
         self.write("2026-12-07.json", JSON)
         episode = script.read(self.show(), "2026-12-07")
-        self.assertEqual(episode.spoken, [("", "Hello."), ("", "Welcome."), ("story", "One."), ("", "Two."),
-                                          ("story", "Goodbye.")])
+        self.assertEqual([(p.pause, p.text) for p in episode.spoken],
+                         [("", "Hello."), ("", "Welcome."), ("story", "One."), ("", "Two."), ("story", "Goodbye.")])
         self.assertIn('<ol><li>Is it over? (<a href="https://www.wsj.com/a">WSJ: Greg Ip</a>; '
                       '<a href="https://apnews.com/b">AP</a>)</li></ol>', feed.show_notes(episode))
 

@@ -1,0 +1,22 @@
+{
+  "title": "A two-voice sound check",
+  "summary": "A short example of a host introducing a story and asking a follow-up.",
+  "intro": [
+    {"speaker": "host", "text": "Welcome. Today we're looking at what a theater seat is worth."}
+  ],
+  "stories": [
+    {
+      "title": "The last seat",
+      "narration": [
+        {"speaker": "host", "text": "Imagine a sold-out theater with one empty seat. Michael, how can both of those things be true?"},
+        {"speaker": "narrator", "text": "The person who bought that ticket is still looking for a parking space. The curtain goes up in two minutes.\n\nNow imagine that same seat tomorrow night. This time, nobody bought the ticket."},
+        {"speaker": "host", "text": "So what would you charge for it with two minutes to go?"},
+        {"speaker": "narrator", "text": "I'd take a few dollars. Once the curtain falls, I can sell you a ticket for another performance, but I can never sell you that seat for tonight."}
+      ],
+      "sources": [{"label": "Illustrative example", "url": "https://example.com/theater"}]
+    }
+  ],
+  "outro": [
+    {"speaker": "host", "text": "Thanks for listening."}
+  ]
+}

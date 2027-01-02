@@ -12,6 +12,7 @@ import os
 import shutil
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from . import feed, script, show as shows, spoken
@@ -20,13 +21,18 @@ from . import feed, script, show as shows, spoken
 def record_episode(show, paragraphs, output, models):
     from . import voice
     words = spoken.load_words()
-    lines = [(pause, spoken.speakable(text, words)) for pause, text in paragraphs]
-    speaker = voice.Voice(show.voice, models)
+    lines = [replace(p, text=spoken.speakable(p.text, words)) for p in paragraphs]
+    speaker = voice.Voice(show.voice, models, show.host_voice)
+    for role, name in speaker.voices.items():
+        turns = [p for p in lines if p.speaker == role]
+        if turns:
+            print(f"{role}: {name}, {len(turns)} paragraphs, {sum(spoken.count(p.text) for p in turns)} words.",
+                  flush=True)
     start = time.time()
     seconds = voice.record(lines, speaker, show.pauses, output)
     print(f"Recorded {seconds / 60:.1f} minutes of audio in {(time.time() - start) / 60:.1f} minutes. "
           f"Silence trimmed per paragraph: {sum(speaker.silence) / len(speaker.silence):.2f} seconds.", flush=True)
-    return seconds, sum(spoken.count(text) for _, text in lines)
+    return seconds, sum(spoken.count(p.text) for p in lines)
 
 
 def publish(show, args):
@@ -76,7 +82,7 @@ def say(args):
     text = spoken.speakable(args.text, spoken.load_words())
     speaker = voice.Voice(args.target, args.models)
     print(f"Text sent to the voice: {text}\nSounds: {speaker.sounds(text)[0]}")
-    voice.record([("", text)], speaker, {"paragraph": 0}, args.output)
+    voice.record([script.Paragraph("", text)], speaker, {"paragraph": 0}, args.output)
 
 
 def main():

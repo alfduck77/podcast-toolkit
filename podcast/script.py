@@ -3,6 +3,7 @@
 Text scripts use "# title", "## section" and "### story" headings, with source links on their own line.
 An optional YYYY-MM-DD.txt holds the summary, .title a title and .corrections any corrections.
 JSON scripts hold title, summary, intro, stories (title, narration, sources) and outro.
+Intro, narration and outro accept plain text or ordered lists of {speaker, text} turns.
 """
 import json
 import re
@@ -17,12 +18,19 @@ TABLE_LABELS = {"w-l-t": "record", "w-l": "record", "pct": None, "pt diff": "poi
                 "div": "division record", "record": "record", "seed": "seed"}
 
 
+@dataclass(frozen=True)
+class Paragraph:
+    pause: str                 # extra pause before this paragraph
+    text: str
+    speaker: str = "narrator"
+
+
 @dataclass
 class Episode:
     name: str
     title: str
     summary: str
-    spoken: list                 # (pause before it, text) for each paragraph
+    spoken: list[Paragraph]
     sections: list               # (heading, [(story, [(label, link)])]) for the show notes
     corrections: list = field(default_factory=list)
     minutes: int | None = None   # a target length for this episode only
@@ -42,6 +50,8 @@ def read(show, name):
     show.published(name)  # checks the name
     if text(".json"):
         episode = from_json(name, json.loads(text(".json")))
+        if not show.host_voice and any(p.speaker == "host" for p in episode.spoken):
+            raise ValueError(f"{name} uses a host. Set host_voice in show.json first.")
     elif text(".md"):
         episode = from_text(show, name, text(".md"), text(".txt"), text(".title"))
     else:
@@ -51,34 +61,44 @@ def read(show, name):
 
 
 def from_json(name, data):
-    for key in ("title", "summary", "intro", "outro"):
+    for key in ("title", "summary"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise ValueError(f"The script has no {key}.")
     if not data.get("stories"):
         raise ValueError("The script has no stories.")
     stories, spoken, titles = [], [], set()
 
-    def add(block, pause):
-        for paragraph in re.split(r"\n+", block):
-            if paragraph.strip():
-                spoken.append((pause, paragraph.strip()))
-                pause = ""
-    add(data["intro"], "")
+    def add(block, pause, label):
+        if isinstance(block, str):
+            block = [{"speaker": "narrator", "text": block}]
+        if not isinstance(block, list) or not block:
+            raise ValueError(f"{label} needs text or a list of speaker turns.")
+        for index, turn in enumerate(block, 1):
+            if (not isinstance(turn, dict) or set(turn) != {"speaker", "text"}
+                    or turn["speaker"] not in ("host", "narrator")
+                    or not isinstance(turn["text"], str) or not turn["text"].strip()):
+                raise ValueError(f"{label}, turn {index} needs a speaker (host or narrator) and nonempty text.")
+            for line in turn["text"].splitlines():
+                if line.strip():
+                    spoken.append(Paragraph(pause, line.strip(), turn["speaker"]))
+                    pause = ""  # only the first paragraph starts a new story
+
+    add(data.get("intro"), "", "Intro")
     for story in data["stories"]:
         title = story["title"].strip()
         if not title or title.casefold() in titles:
             raise ValueError(f"Story titles must be filled in and different: {title!r}")
         titles.add(title.casefold())
-        if not story["narration"].strip() or not story["sources"]:
-            raise ValueError(f"Add narration and sources to {title!r}.")
+        if not story.get("sources"):
+            raise ValueError(f"Add sources to {title!r}.")
         links = [(source["label"].strip(), source["url"]) for source in story["sources"]]
         for label, link in links:
             parts = urlsplit(link)
             if not label or parts.scheme != "https" or not parts.hostname or parts.username:
                 raise ValueError(f"{title!r} has a source that isn't a public https link: {link}")
-        add(story["narration"], "story")
+        add(story.get("narration"), "story", title)
         stories.append((title, links))
-    add(data["outro"], "story")
+    add(data.get("outro"), "story", "Outro")
     minutes = data.get("target_minutes")
     if minutes is not None and (type(minutes) is not int or not 1 <= minutes <= 120):
         raise ValueError("target_minutes must be a whole number of minutes.")
@@ -122,7 +142,8 @@ def from_text(show, name, text, summary, title):
     if not summary:
         paragraphs = (p.strip() for p in re.split(r"\n\s*\n", text))
         summary = next((p for p in paragraphs if p and not p.startswith(("#", "|", "---"))), "")
-    return Episode(name, title or show.fill(show.episode_title, name), summary, spoken, sections)
+    return Episode(name, title or show.fill(show.episode_title, name), summary,
+                   [Paragraph(pause, text) for pause, text in spoken], sections)
 
 
 def sentence(heading):

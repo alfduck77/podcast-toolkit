@@ -11,20 +11,24 @@ BITRATE = "64k"
 
 
 class Voice:
-    def __init__(self, name, models):
+    def __init__(self, name, models, host_voice=None):
         from kokoro_onnx import Kokoro
         from misaki import en, espeak
-        self.name = name
+        self.voices = {"narrator": name}
+        if host_voice is not None:
+            self.voices["host"] = host_voice
         self.kokoro = Kokoro(str(Path(models) / "kokoro-v1.0.onnx"), str(Path(models) / "voices-v1.0.bin"))
-        if name not in self.kokoro.get_voices():
-            raise ValueError(f"Kokoro has no voice called {name}.")
+        available = self.kokoro.get_voices()
+        for voice_name in self.voices.values():
+            if voice_name not in available:
+                raise ValueError(f"Kokoro has no voice called {voice_name}.")
         self.sounds = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False))
         self.silence = []
 
-    def say(self, text):
+    def say(self, text, speaker):
         """Return the audio for one paragraph, without the silence around it."""
         phonemes, _ = self.sounds(text)
-        audio, _ = self.kokoro.create(phonemes, voice=self.name, speed=1.0, is_phonemes=True, trim=False)
+        audio, _ = self.kokoro.create(phonemes, voice=self.voices[speaker], speed=1.0, is_phonemes=True, trim=False)
         audio = np.asarray(audio, dtype=np.float32)
         if not audio.size or not np.isfinite(audio).all():
             raise ValueError(f"No valid audio for: {text[:80]}")
@@ -42,16 +46,16 @@ def trim(audio, step=240):
 
 
 def record(spoken, voice, pauses, output):
-    """Record (pause before it, text) paragraphs to an MP3 and return its length in seconds."""
+    """Record each paragraph with its assigned speaker to an MP3 and return its length in seconds."""
     def silence(seconds):
         return np.zeros(int(RATE * seconds), dtype="<f4").tobytes()
     with tempfile.TemporaryDirectory() as folder:
         raw = Path(folder) / "narration.f32"
         with raw.open("wb") as audio:
-            for number, (pause, text) in enumerate(spoken, 1):
-                if number > 1 and pause:
-                    audio.write(silence(pauses[pause]))
-                audio.write(voice.say(text).astype("<f4").tobytes())
+            for number, paragraph in enumerate(spoken, 1):
+                if number > 1 and paragraph.pause:
+                    audio.write(silence(pauses[paragraph.pause]))
+                audio.write(voice.say(paragraph.text, paragraph.speaker).astype("<f4").tobytes())
                 audio.write(silence(pauses["paragraph"]))
                 if number % 20 == 0 or number == len(spoken):
                     print(f"Recorded {number} of {len(spoken)} paragraphs.", flush=True)

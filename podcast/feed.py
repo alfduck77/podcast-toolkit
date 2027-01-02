@@ -143,7 +143,7 @@ def build(show, output, live, chosen, record, download=True):
                 channel.append(published)       # no script in the repository, so keep its entry as it was
                 continue
         else:
-            print(f"Recording {name} with {show.voice}.", flush=True)
+            print(f"Recording {name}.", flush=True)
             seconds = record(episode, audio)
             size = audio.stat().st_size
         identity = show.fill(show.episode_id, name)
