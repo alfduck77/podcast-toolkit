@@ -84,5 +84,10 @@
   "Karen": {"phonemes": "kˈɛɹən", "sounds_like": "KAIR-en"},
   "Blanche": {"phonemes": "blˈænʧ", "sounds_like": "BLANCH"},
   "Amodei": {"phonemes": "ˌɑmOdˈA", "sounds_like": "ah-moh-DAY"},
-  "Toub": {"phonemes": "tˈOb", "sounds_like": "TOBE"}
+  "Toub": {"phonemes": "tˈOb", "sounds_like": "TOBE"},
+  "moneyline": {"phonemes": "mˈʌnilˌIn", "sounds_like": "MUN-ee-line"},
+  "moneylines": {"phonemes": "mˈʌnilˌInz", "sounds_like": "MUN-ee-lines"},
+  "Omarr": {"phonemes": "ˈOmɑɹ", "sounds_like": "OH-mar"},
+  "Raisel": {"phonemes": "ɹˈIsɛl", "sounds_like": "RYE-sell"},
+  "Iglesias": {"phonemes": "iɡlˈAsiəs", "sounds_like": "ee-GLAY-see-us"}
 }
