@@ -66,6 +66,10 @@ class Spoken(unittest.TestCase):
 
     def test_money_and_units(self):
         self.check({
+            "$1.5B-plus, $500M-a-year, $50K and $1.5bn-a-year.":
+                "1.5 billion dollars-plus, 500 million dollars-a-year, 50 thousand dollars and "
+                "1.5 billion dollars-a-year.",
+            "The $20s and $3.5x.": "The $20s and $3.5x.",
             "$500 t-shirts, $100 m/m, $1.5bn and $500m.":
                 "500 dollar t-shirts, 100 dollars m/m, 1.5 billion dollars and 500 million dollars.",
             "$2.4B, $3.5 million and $25.": "2.4 billion dollars, 3.5 million dollars and 25 dollars.",

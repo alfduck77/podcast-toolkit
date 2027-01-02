@@ -193,7 +193,7 @@ def numerals_and_names(text):
 
 
 def money(text):
-    scales = {"b": "billion", "m": "million", "t": "trillion"}
+    scales = {"k": "thousand", "m": "million", "b": "billion", "t": "trillion"}
 
     def say(m):
         amount, scale = m[1], m[2] or m[3]
@@ -202,8 +202,8 @@ def money(text):
         dollars, _, cents = amount.partition(".")
         cents = int((cents + "0")[:2]) if cents else 0  # $3.5 is 50 cents, not 5
         return plural(dollars, "dollar") + (f" and {plural(cents, 'cent')}" if cents else "")
-    text = re.sub(r"(?<![\w$])\$(\d+(?:,\d{3})*(?:\.\d+)?)(?:(?:\s*|-)(billion|million|trillion)\b|([bmt])n?\b(?!-))?",
-                  say, text, flags=re.I)
+    text = re.sub(r"(?<![\w$])\$(\d+(?:,\d{3})*(?:\.\d+)?)(?:(?:\s*|-)(thousand|million|billion|trillion)\b|([kmbt])n?\b)?"
+                  r"(?!\w|[.,]\d)", say, text, flags=re.I)  # anything else attached, as in $20s, is left as written
     return re.sub(r"dollars (deal|floor|cap|contract|extension|salary|t-shirts?)\b", r"dollar \1", text)
 
 
